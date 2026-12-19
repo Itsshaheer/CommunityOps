@@ -1,0 +1,41 @@
+{
+  "updated": "2026-12-18",
+  "items": [
+    {
+      "id": 2,
+      "name": "Whole Milk",
+      "category": "Dairy",
+      "qty": 3,
+      "min_qty": 10,
+      "expires_on": "2026-12-19",
+      "status": "expiring_soon"
+    },
+    {
+      "id": 4,
+      "name": "Baby Formula",
+      "category": "Essentials",
+      "qty": 2,
+      "min_qty": 6,
+      "expires_on": "2027-02-10",
+      "status": "low_stock"
+    },
+    {
+      "id": 1,
+      "name": "Canned Beans",
+      "category": "Dry Goods",
+      "qty": 8,
+      "min_qty": 15,
+      "expires_on": "2027-06-01",
+      "status": "low_stock"
+    },
+    {
+      "id": 3,
+      "name": "Rice (5lb)",
+      "category": "Dry Goods",
+      "qty": 22,
+      "min_qty": 10,
+      "expires_on": "2028-01-15",
+      "status": "ok"
+    }
+  ]
+}

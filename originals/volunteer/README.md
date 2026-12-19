@@ -1,0 +1,1 @@
+The original Community Shift Board HTML was supplied directly in the chat rather than as an uploaded file. Its behavior was used as the source for the integrated event/shift workflow in `app/main.py` and `app/static/index.html`. This folder does not claim to contain a byte-for-byte copy of the original pasted HTML.

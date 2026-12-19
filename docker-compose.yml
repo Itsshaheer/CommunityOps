@@ -1,0 +1,9 @@
+services:
+  communityops:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - COMMUNITYOPS_DB=/app/data/communityops.db

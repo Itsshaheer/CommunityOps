@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#153d32"><title>Pantry Stock & Alert Board</title>
+<style>
+:root{color-scheme:light;--green:#1f6f50;--ink:#1d2923;--muted:#64736b;--line:#e1e8e3}
+*{box-sizing:border-box}body{margin:0;padding:28px 16px 48px;background:#f3f6f3;color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:0 auto}h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.03em}.sub{margin:0 0 22px;color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 5px 18px #173b2a0a}
+.topline{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.summary{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+.metric{border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:115px}.metric strong{display:block;font-size:1.35rem}.metric span{color:var(--muted);font-size:.82rem}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #edf1ee}
+th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.ok{background:#e8f3ee;color:#1f6f50}.low_stock{background:#fff2df;color:#8a4a00}.expiring_soon{background:#fdecec;color:#a12626}
+button{border:0;border-radius:8px;background:var(--green);color:white;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+textarea{display:block;width:100%;min-height:130px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:9px;resize:vertical;font:.9rem/1.5 ui-monospace,monospace}
+.muted{color:var(--muted);font-size:.85rem}.notice{padding:12px 14px;border-radius:9px;background:#fff4df;color:#754400;margin:10px 0}.empty{text-align:center;padding:24px 10px;color:var(--muted)}
+@media(max-width:600px){body{padding:18px 10px 32px}.card{padding:13px}}
+</style></head>
+<body><main>
+<h1>Pantry Stock & Alert Board</h1><p class="sub">Inventory levels, expiration dates, and restock priorities.</p>
+<section class="card" aria-live="polite">
+<div class="topline"><strong>Inventory overview</strong><span class="muted" id="updated">Loading inventory…</span></div>
+<div class="summary">
+<div class="metric"><strong id="totalCount">—</strong><span>Total items</span></div>
+<div class="metric"><strong id="attentionCount">—</strong><span>Need attention</span></div>
+<div class="metric"><strong id="okCount">—</strong><span>In good standing</span></div></div>
+<div id="notice" role="status" hidden></div>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Category</th><th>Qty / Min</th><th>Expires</th><th>Status</th></tr></thead>
+<tbody id="rows"><tr><td colspan="5" class="empty">Loading inventory…</td></tr></tbody></table></div></section>
+<section class="card"><strong>Restock message</strong><p class="muted">Create a short donation request from items that need attention.</p>
+<button id="briefBtn" type="button" disabled>Generate restock prompt</button>
+<textarea id="brief" readonly placeholder="Your restock prompt will appear here…"></textarea></section>
+</main>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+let flagged = [];
+function setNotice(message){const el=$("notice");el.hidden=!message;el.className=message?"notice":"";el.textContent=message||"";}
+function render(data){
+ if(!data||!Array.isArray(data.items))throw new Error("Inventory data has an invalid format.");
+ const tbody=$("rows");tbody.replaceChildren();flagged=data.items.filter(item=>item.status!=="ok");
+ if(data.items.length===0){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="No inventory items yet.";tr.appendChild(td);tbody.appendChild(tr);}
+ for(const item of data.items){
+  const tr=document.createElement("tr");
+  for(const value of [item.name,item.category,`${item.qty} / ${item.min_qty}`,item.expires_on]){const td=document.createElement("td");td.textContent=value==null?"—":String(value);tr.appendChild(td);}
+  const cell=document.createElement("td"),badge=document.createElement("span"),allowed=["ok","low_stock","expiring_soon"],status=allowed.includes(item.status)?item.status:"ok";
+  badge.className=`badge ${status}`;badge.textContent=status.replaceAll("_"," ");cell.appendChild(badge);tr.appendChild(cell);tbody.appendChild(tr);
+ }
+ $("totalCount").textContent=data.items.length;$("attentionCount").textContent=flagged.length;$("okCount").textContent=data.items.length-flagged.length;
+ $("updated").textContent=data.updated?`Updated ${data.updated}`:"Update date unavailable";$("briefBtn").disabled=false;
+}
+async function loadInventory(){
+ try{const response=await fetch("./status.json",{cache:"no-store"});if(!response.ok)throw new Error(`Could not load status.json (HTTP ${response.status}).`);render(await response.json());setNotice("");}
+ catch(error){$("rows").replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Inventory data could not be loaded.";tr.appendChild(td);$("rows").appendChild(tr);$("updated").textContent="Not connected";setNotice(`${error.message} Make sure status.json is deployed beside index.html. Run: python audit.py`);$("briefBtn").disabled=true;}
+}
+$("briefBtn").addEventListener("click",()=>{
+ const list=flagged.length?flagged.map(i=>`- ${i.name}: ${i.qty} left (minimum ${i.min_qty}, expires ${i.expires_on})`).join("\n"):"- No items currently need attention.";
+ $("brief").value=`Items needing attention:\n${list}\n\nPrompt for Claude:\nTurn this list into a short, friendly community donation request for WhatsApp.`;
+});
+loadInventory();
+})();
+</script></body></html>
